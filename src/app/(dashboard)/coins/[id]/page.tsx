@@ -236,7 +236,7 @@ export default function CoinDetailPage({
               width={48}
               height={48}
               unoptimized
-              className="h-12 w-12 rounded-full bg-slate-100 dark:bg-slate-800"
+              className="h-12 w-12 rounded-full bg-slate-100 object-cover dark:bg-slate-800"
             />
           ) : (
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-indigo-100 text-sm font-bold uppercase text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">

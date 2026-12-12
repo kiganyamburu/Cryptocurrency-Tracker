@@ -297,7 +297,7 @@ export function TransactionModal({
                       width={24}
                       height={24}
                       unoptimized
-                      className="h-6 w-6 rounded-full"
+                      className="h-6 w-6 rounded-full object-cover"
                     />
                   ) : (
                     <div className="flex h-6 w-6 items-center justify-center rounded-full bg-indigo-100 text-[10px] font-bold uppercase text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
@@ -360,7 +360,7 @@ export function TransactionModal({
                               width={22}
                               height={22}
                               unoptimized
-                              className="h-5.5 w-5.5 rounded-full"
+                              className="h-5.5 w-5.5 rounded-full object-cover"
                             />
                           ) : (
                             <div className="h-5.5 w-5.5 rounded-full bg-slate-200 dark:bg-slate-700" />

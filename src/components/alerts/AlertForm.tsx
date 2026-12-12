@@ -187,7 +187,7 @@ export function AlertForm({
                     width={24}
                     height={24}
                     unoptimized
-                    className="h-6 w-6 shrink-0 rounded-full"
+                    className="h-6 w-6 shrink-0 rounded-full object-cover"
                   />
                 )}
                 <div className="min-w-0">
@@ -259,7 +259,7 @@ export function AlertForm({
                             width={20}
                             height={20}
                             unoptimized
-                            className="h-5 w-5 rounded-full"
+                            className="h-5 w-5 rounded-full object-cover"
                           />
                         )}
                         <span className="truncate font-medium text-slate-900 dark:text-slate-100">

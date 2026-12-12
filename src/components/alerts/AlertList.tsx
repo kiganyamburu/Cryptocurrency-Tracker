@@ -150,7 +150,7 @@ export function AlertList({
                       width={36}
                       height={36}
                       unoptimized
-                      className="mt-0.5 h-9 w-9 shrink-0 rounded-full bg-slate-100 dark:bg-slate-800"
+                      className="mt-0.5 h-9 w-9 shrink-0 rounded-full bg-slate-100 object-cover dark:bg-slate-800"
                     />
                   ) : (
                     <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold uppercase text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">

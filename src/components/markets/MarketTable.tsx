@@ -287,7 +287,7 @@ export function MarketTable({
                           width={20}
                           height={20}
                           unoptimized
-                          className="h-5 w-5 rounded-full"
+                          className="h-5 w-5 rounded-full object-cover"
                         />
                       )}
                       <span className="truncate text-sm font-medium text-slate-900 dark:text-white">
@@ -479,7 +479,7 @@ export function MarketTable({
                               width={28}
                               height={28}
                               unoptimized
-                              className="h-7 w-7 shrink-0 rounded-full bg-slate-100 dark:bg-slate-800"
+                              className="h-7 w-7 shrink-0 rounded-full bg-slate-100 object-cover dark:bg-slate-800"
                             />
                           ) : (
                             <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-[10px] font-bold uppercase text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
@@ -582,7 +582,7 @@ export function MarketTable({
                           width={28}
                           height={28}
                           unoptimized
-                          className="h-7 w-7 shrink-0 rounded-full"
+                          className="h-7 w-7 shrink-0 rounded-full object-cover"
                         />
                       )}
                       <div className="min-w-0">
