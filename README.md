@@ -28,7 +28,7 @@ A full-stack cryptocurrency portfolio tracker, market analysis dashboard, price 
   - Protected `/api/cron/check-alerts` endpoint secured with `CRON_SECRET` and powered by Firebase Admin SDK for scheduled polling every 15 minutes via `cron-job.org`.
   - Single-trigger alerts that record triggered price/time and can be re-armed at any time, paired with live in-app notifications and optional Browser Notifications while the app is open.
 - **Crypto News**
-  - Server-side RSS aggregator merging headlines from **CoinDesk**, **Cointelegraph**, and **Decrypt** (cached 15 minutes in Firestore), displaying headline, source, timestamp, and outbound link with coin-name filtering.
+  - Server-side RSS aggregator merging live headlines from **CoinDesk** (`https://www.coindesk.com/arc/outboundfeeds/rss/`), **Cointelegraph** (`https://cointelegraph.com/rss`), and **Decrypt** (`https://decrypt.co/feed`), cached 15 minutes in Firestore, displaying headline, source, timestamp, and link only, with coin-name and publisher filtering.
 
 ---
 
@@ -60,7 +60,7 @@ CoinGecko's free Demo tier provides **10,000 API calls per month** (all requests
   - Coin historical charts (single `days=135` daily call serving 7D, 30D, and 90D views + 45-day indicator warmup): **1 hour** (`cache/chart_{coinId}`)
   - Merged RSS news feed: **15 minutes** (`cache/news_feed`)
 - **Stale-on-error fallback**: If CoinGecko returns `429` (rate limit), times out, or encounters an error, the server serves the most recent cached Firestore snapshot along with a `"Showing cached market data · Last updated ..."` banner.
-- **Monthly API call counter**: Every outbound CoinGecko call atomically increments `cache/api_usage_YYYY-MM` in Firestore (`FieldValue.increment(1)`), with an automatic safety cap at `9,950 / 10,000` calls to prevent hard overages.
+- **Monthly API call counter**: Every outbound CoinGecko call atomically increments `cache/api_usage_YYYY-MM` in Firestore (`FieldValue.increment(1)`), with an automatic safety cap at `9,950 / 10,000` calls to prevent hard overages and a live `Monthly CoinGecko calls: X / 10,000` readout in the dashboard footer.
 
 ---
 
@@ -79,12 +79,13 @@ Cryptocurrency-Tracker/
     │   ├── (dashboard)/          # Auth-guarded pages: /portfolio, /markets, /coins/[id], /alerts, /news
     │   └── api/                  # Server routes: coins/*, portfolio/*, watchlist, alerts, cron, news, health, usage
     ├── components/               # Modular UI components (auth, layout, portfolio, markets, coin, alerts, news, ui)
-    ├── contexts/                 # AuthContext (Firebase Auth + authFetch) & ThemeContext (dark mode)
+    ├── contexts/                 # AuthContext, ThemeContext (dark mode) & NotificationsContext (live onSnapshot)
     └── lib/
+        ├── alerts/               # Alert trigger evaluation, constant-time CRON_SECRET verifier & unit tests
         ├── calculations/         # Pure average-cost portfolio math, SMA/RSI indicators & Vitest unit tests
         ├── coingecko/            # Server-only CoinGecko client, monthly counter & Firestore caching layer
         ├── firebase/             # Firebase Web SDK, Firebase Admin SDK & Bearer token verification
-        ├── rss/                  # RSS feed merging, filtering & 15-min caching
+        ├── rss/                  # RSS feed merging, coin filtering, 15-min caching & unit tests
         ├── types/                # Shared TypeScript models
         └── validation/           # Shared Zod schemas & unit tests
 ```
@@ -141,10 +142,11 @@ Open [http://localhost:3000](http://localhost:3000). You can verify that all ser
 4. **Publish Security Rules**:
    - Open **Firestore Database → Rules**.
    - Paste the contents of [`firestore.rules`](./firestore.rules) and click **Publish**.
-5. **Create the Collection-Group Index for Price Alerts**:
+5. **Optional — Create the Collection-Group Index for Price Alerts (Recommended for Scale)**:
+   - `/api/cron/check-alerts` works out of the box (automatically falling back to an unfiltered `collectionGroup("alerts")` scan if no index exists), and automatically uses the indexed query once created:
    - Open **Firestore Database → Indexes → Single field**.
    - Click **Add exemption**, set Collection ID to `alerts`, Field path to `status`, and enable **Collection group** (Ascending).
-   - *(Alternatively, if you use the Firebase CLI, run `firebase deploy --only firestore:rules,firestore:indexes` using [`firestore.indexes.json`](./firestore.indexes.json).)*
+   - *(Alternatively, with the Firebase CLI, run `firebase deploy --only firestore:rules,firestore:indexes` using [`firestore.indexes.json`](./firestore.indexes.json).)*
 6. **Get Web SDK Keys (`NEXT_PUBLIC_FIREBASE_*`)**:
    - Open **Project Settings (gear icon) → General → Your apps**.
    - Click the Web icon **`</>`**, register your app, and copy the 6 config fields (`apiKey`, `authDomain`, `projectId`, `storageBucket`, `messagingSenderId`, `appId`) into `.env.local`.
@@ -213,6 +215,23 @@ Open [http://localhost:3000](http://localhost:3000). You can verify that all ser
 | `npm run lint` | Run ESLint across the project |
 | `npm test` | Run all Vitest unit tests once |
 | `npm run test:watch` | Run Vitest in watch mode |
+
+---
+
+## Testing
+
+Run the Vitest unit test suite (27 tests across 5 files):
+
+```bash
+npm test
+```
+
+Coverage includes:
+- `src/lib/calculations/portfolio.test.ts` — Average-cost accounting, weighted buys, partial/full sells, re-entry cost basis reset, oversell blocking (including out-of-order dates and floating-point precision), 24h change, allocation %, and 7-day sparkline alignment.
+- `src/lib/calculations/indicators.test.ts` — 7D/30D SMA, 14D Wilder RSI boundary/smoothing cases, and day-1 warmup verification on 7/30/90-day windows.
+- `src/lib/alerts/evaluate.test.ts` — Above/below threshold triggering, notification formatting, and constant-time `CRON_SECRET` Bearer verification.
+- `src/lib/rss/feeds.test.ts` — URL sanitization/UTM stripping, headline deduplication & chronological sorting, and coin-name filtering without false ticker matches.
+- `src/lib/validation/schemas.test.ts` — Client/server Zod schemas for auth, transactions, and price alerts.
 
 ---
 
