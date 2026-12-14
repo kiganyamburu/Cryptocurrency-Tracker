@@ -31,28 +31,30 @@ async function handleCheckAlerts(request: Request) {
   try {
     const db = getAdminDb();
 
-    // Query all active alerts across all users in a single indexed collection-group query
-    let activeSnap: FirebaseFirestore.QuerySnapshot;
+    // Query all active alerts across all users.
+    // Uses the indexed collection-group query when firestore.indexes.json is deployed,
+    // and falls back to an unfiltered collectionGroup scan + in-memory status filter
+    // if the single-field collection-group index has not been created yet.
+    let activeDocs: FirebaseFirestore.QueryDocumentSnapshot[];
     try {
-      activeSnap = await db
+      const indexedSnap = await db
         .collectionGroup("alerts")
         .where("status", "==", "active")
         .get();
+      activeDocs = indexedSnap.docs;
     } catch (queryErr) {
       const msg = queryErr instanceof Error ? queryErr.message : String(queryErr);
       if (msg.includes("FAILED_PRECONDITION") || msg.includes("index")) {
-        return NextResponse.json(
-          {
-            error:
-              "Firestore collection-group index missing for alerts.status. Enable a single-field collection-group exemption for alerts -> status in Firebase Console -> Firestore -> Indexes (or deploy firestore.indexes.json).",
-          },
-          { status: 500 }
+        const allAlertsSnap = await db.collectionGroup("alerts").get();
+        activeDocs = allAlertsSnap.docs.filter(
+          (doc) => doc.data()?.status === "active"
         );
+      } else {
+        throw queryErr;
       }
-      throw queryErr;
     }
 
-    if (activeSnap.empty) {
+    if (activeDocs.length === 0) {
       return NextResponse.json({
         ok: true,
         checked: 0,
@@ -66,7 +68,7 @@ async function handleCheckAlerts(request: Request) {
     // Collect unique coinIds across all active alerts and share the 5-min Firestore price cache
     const coinIds = Array.from(
       new Set(
-        activeSnap.docs
+        activeDocs
           .map((d) => String(d.data().coinId ?? "").trim().toLowerCase())
           .filter(Boolean)
       )
@@ -78,7 +80,7 @@ async function handleCheckAlerts(request: Request) {
     let triggered = 0;
     let skipped = 0;
 
-    for (const alertDoc of activeSnap.docs) {
+    for (const alertDoc of activeDocs) {
       const data = alertDoc.data();
       const coinId = String(data.coinId ?? "").trim().toLowerCase();
       const condition = data.condition === "below" ? "below" : "above";
@@ -147,7 +149,7 @@ async function handleCheckAlerts(request: Request) {
 
     return NextResponse.json({
       ok: true,
-      checked: activeSnap.size,
+      checked: activeDocs.length,
       triggered,
       skipped,
       stale: markets.stale,
