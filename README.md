@@ -84,7 +84,7 @@ Cryptocurrency-Tracker/
         ├── calculations/         # Pure average-cost portfolio math, SMA/RSI indicators & Vitest unit tests
         ├── coingecko/            # Server-only CoinGecko client, monthly counter & Firestore caching layer
         ├── firebase/             # Firebase Web SDK, Firebase Admin SDK & Bearer token verification
-        ├── rss/                  # RSS feed merging & caching (Phase 5)
+        ├── rss/                  # RSS feed merging, filtering & 15-min caching
         ├── types/                # Shared TypeScript models
         └── validation/           # Shared Zod schemas & unit tests
 ```
@@ -229,11 +229,11 @@ Open [http://localhost:3000](http://localhost:3000). You can verify that all ser
 | `GET, POST /api/portfolio/transactions` | Firebase ID Token | List & create transactions (blocks overselling) |
 | `PATCH, DELETE /api/portfolio/transactions/[id]` | Firebase ID Token | Edit & delete transactions (validates full chronological history) |
 | `GET, POST, DELETE /api/watchlist` | Firebase ID Token | Manage user's coin watchlist |
-| `GET, POST /api/alerts` | Firebase ID Token | List & create price alerts *(Phase 4)* |
-| `PATCH, DELETE /api/alerts/[id]` | Firebase ID Token | Edit, re-arm, or delete a price alert *(Phase 4)* |
-| `PATCH /api/notifications/[id]` | Firebase ID Token | Mark in-app notification as read *(Phase 4)* |
-| `GET, POST /api/cron/check-alerts` | `Bearer CRON_SECRET` | Evaluates active alerts across all users using cached prices *(Phase 4)* |
-| `GET /api/news` | Firebase ID Token | Merged CoinDesk, Cointelegraph & Decrypt RSS headlines (15-min cache) *(Phase 5)* |
+| `GET, POST /api/alerts` | Firebase ID Token | List & create price alerts |
+| `PATCH, DELETE /api/alerts/[id]` | Firebase ID Token | Edit, re-arm, or delete a price alert |
+| `PATCH, DELETE /api/notifications/[id]` | Firebase ID Token | Mark notification(s) as read or delete |
+| `GET, POST /api/cron/check-alerts` | `Bearer CRON_SECRET` | Evaluates active alerts across all users using cached prices |
+| `GET /api/news` | Firebase ID Token | Merged CoinDesk, Cointelegraph & Decrypt RSS headlines (15-min cache) |
 
 ---
 

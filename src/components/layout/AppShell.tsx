@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -37,11 +37,34 @@ function getPageTitle(pathname: string): string {
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, signOut } = useAuth();
+  const { user, signOut, authFetch } = useAuth();
   const { unreadCount, latestToast, dismissToast, markAsRead } =
     useNotifications();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [apiUsage, setApiUsage] = useState<{ count: number; limit: number } | null>(
+    null
+  );
+
+  useEffect(() => {
+    let active = true;
+    authFetch("/api/usage")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (
+          active &&
+          json &&
+          typeof json.count === "number" &&
+          typeof json.limit === "number"
+        ) {
+          setApiUsage({ count: json.count, limit: json.limit });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [authFetch, pathname]);
 
   const handleSignOut = async () => {
     setSigningOut(true);
@@ -199,7 +222,13 @@ export function AppShell({ children }: { children: ReactNode }) {
         <footer className="border-t border-slate-200 bg-white/60 px-4 py-4 text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400 sm:px-6 lg:px-8">
           <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 sm:flex-row">
             <p>Cryptocurrency Tracker · USD market values</p>
-            <p>
+            <div className="flex flex-wrap items-center gap-3">
+              {apiUsage && (
+                <span className="tabular-nums text-[11px] text-slate-400 dark:text-slate-500">
+                  Monthly CoinGecko calls: {apiUsage.count.toLocaleString("en-US")} /{" "}
+                  {apiUsage.limit.toLocaleString("en-US")}
+                </span>
+              )}
               <a
                 href="https://www.coingecko.com"
                 target="_blank"
@@ -208,7 +237,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               >
                 Data by CoinGecko
               </a>
-            </p>
+            </div>
           </div>
         </footer>
         {/* Live in-app alert toast */}
