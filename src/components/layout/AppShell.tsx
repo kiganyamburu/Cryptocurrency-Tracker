@@ -14,6 +14,8 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { useNotifications } from "@/contexts/NotificationsContext";
+import { NotificationBell } from "./NotificationBell";
 import { ThemeToggle } from "./ThemeToggle";
 
 const NAV_ITEMS = [
@@ -36,6 +38,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, signOut } = useAuth();
+  const { unreadCount, latestToast, dismissToast, markAsRead } =
+    useNotifications();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
 
@@ -90,7 +94,12 @@ export function AppShell({ children }: { children: ReactNode }) {
               }`}
             >
               <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{label}</span>
+              <span className="flex-1">{label}</span>
+              {href === "/alerts" && unreadCount > 0 && (
+                <span className="tabular-nums rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                  {unreadCount > 9 ? "9+" : unreadCount}
+                </span>
+              )}
             </Link>
           );
         })}
@@ -176,13 +185,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
 
           <div className="flex items-center gap-2.5">
-            <Link
-              href="/alerts"
-              aria-label="Price alerts and notifications"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-            >
-              <Bell className="h-4 w-4" aria-hidden="true" />
-            </Link>
+            <NotificationBell />
             <ThemeToggle />
           </div>
         </header>
@@ -208,6 +211,52 @@ export function AppShell({ children }: { children: ReactNode }) {
             </p>
           </div>
         </footer>
+        {/* Live in-app alert toast */}
+        {latestToast && (
+          <div
+            role="status"
+            className="fixed right-4 bottom-4 z-50 flex max-w-sm items-start gap-3 rounded-2xl border border-indigo-200 bg-white p-4 shadow-xl dark:border-indigo-900 dark:bg-slate-900"
+          >
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-300">
+              <Bell className="h-4 w-4" aria-hidden="true" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-semibold text-slate-900 dark:text-white">
+                Price Alert Triggered
+              </p>
+              <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
+                {latestToast.message}
+              </p>
+              <div className="mt-2 flex items-center gap-3">
+                <Link
+                  href="/alerts"
+                  onClick={() => {
+                    void markAsRead(latestToast.id);
+                    dismissToast();
+                  }}
+                  className="text-xs font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
+                >
+                  View alerts
+                </Link>
+                <button
+                  type="button"
+                  onClick={dismissToast}
+                  className="text-xs text-slate-500 hover:text-slate-700 dark:text-slate-400"
+                >
+                  Dismiss
+                </button>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={dismissToast}
+              aria-label="Dismiss notification"
+              className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
