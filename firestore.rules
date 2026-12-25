@@ -1,0 +1,53 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Shared server cache (CoinGecko market/chart/global data, RSS news, monthly API counter)
+    // Strictly written and read only by Next.js server routes via Firebase Admin SDK.
+    match /cache/{document=**} {
+      allow read, write: if false;
+    }
+
+    // Per-user data: users can read ONLY their own documents (enabling real-time listeners
+    // for notifications and alerts). All writes go through validated Next.js API routes
+    // using the Firebase Admin SDK so client-side code cannot bypass server validation
+    // (e.g., preventing selling more than held).
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow write: if false;
+
+      match /transactions/{txId} {
+        allow read: if isOwner(userId);
+        allow write: if false;
+      }
+
+      match /watchlist/{coinId} {
+        allow read: if isOwner(userId);
+        allow write: if false;
+      }
+
+      match /alerts/{alertId} {
+        allow read: if isOwner(userId);
+        allow write: if false;
+      }
+
+      match /notifications/{notificationId} {
+        allow read: if isOwner(userId);
+        allow write: if false;
+      }
+    }
+
+    // Deny everything else by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
