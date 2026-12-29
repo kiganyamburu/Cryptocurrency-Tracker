@@ -11,7 +11,7 @@ export function formatUsd(value: number | null | undefined, signed = false): str
   const formatted = new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
-    minimumFractionDigits: abs >= 1 || abs === 0 ? 2 : 2,
+    minimumFractionDigits: 2,
     maximumFractionDigits: maxFractionDigits,
   }).format(abs);
 

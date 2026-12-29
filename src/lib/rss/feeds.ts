@@ -2,6 +2,9 @@ import { createHash } from "crypto";
 import Parser from "rss-parser";
 import { getAdminDb, isFirebaseAdminConfigured } from "@/lib/firebase/admin";
 import type { CachedResponse, NewsItem } from "@/lib/types";
+import { filterNewsByCoin } from "./filter";
+
+export { filterNewsByCoin };
 
 export const NEWS_TTL_MS = 15 * 60 * 1000; // 15 minutes
 
@@ -22,27 +25,6 @@ export const RSS_FEEDS: ReadonlyArray<{
     url: "https://decrypt.co/feed",
   },
 ];
-
-const COIN_ALIASES: Record<string, string[]> = {
-  bitcoin: ["bitcoin", "btc"],
-  ethereum: ["ethereum", "eth", "ether"],
-  solana: ["solana", "sol"],
-  xrp: ["xrp", "ripple"],
-  ripple: ["xrp", "ripple"],
-  dogecoin: ["dogecoin", "doge"],
-  cardano: ["cardano", "ada"],
-  bnb: ["bnb", "binance coin"],
-  tether: ["tether", "usdt"],
-  usdc: ["usdc", "usd coin"],
-  chainlink: ["chainlink", "link"],
-  avalanche: ["avalanche", "avax"],
-  polkadot: ["polkadot", "dot"],
-  litecoin: ["litecoin", "ltc"],
-  polygon: ["polygon", "matic", "pol"],
-  tron: ["tron", "trx"],
-  sui: ["sui"],
-  toncoin: ["toncoin", "ton"],
-};
 
 export function sanitizeNewsLink(rawUrl: string | undefined): string | null {
   if (!rawUrl) return null;
@@ -104,29 +86,6 @@ export function normalizeAndMergeNewsItems(items: NewsItem[]): NewsItem[] {
 
   deduped.sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
   return deduped.slice(0, 90);
-}
-
-/**
- * Filters news headlines by a coin name (case-insensitive, matching common coin aliases
- * such as Bitcoin/BTC and Ethereum/ETH/Ether with word-boundary precision for short tickers).
- */
-export function filterNewsByCoin(
-  items: NewsItem[],
-  coinQuery: string
-): NewsItem[] {
-  const q = coinQuery.trim().toLowerCase();
-  if (!q) return items;
-
-  const terms = COIN_ALIASES[q] ?? [q];
-  const regexes = terms.map((term) => {
-    const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    // Use word boundary for short tickers (<= 4 chars) to avoid false hits like "sol" in "solve"
-    return term.length <= 4
-      ? new RegExp(`\\b${escaped}\\b`, "i")
-      : new RegExp(escaped, "i");
-  });
-
-  return items.filter((item) => regexes.some((rx) => rx.test(item.title)));
 }
 
 interface NewsCacheDoc {

@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import type { NewsItem } from "@/lib/types";
+import { matchesCoinHeadline } from "@/lib/rss/filter";
 import { formatRelativeTime } from "@/lib/format";
 import { PageLoadingSkeleton } from "@/components/ui/Skeleton";
 import { StatusBanner } from "@/components/ui/StatusBanner";
@@ -34,16 +35,6 @@ const SOURCES: ReadonlyArray<"All" | NewsItem["source"]> = [
   "Decrypt",
 ];
 
-const CLIENT_COIN_ALIASES: Record<string, string[]> = {
-  bitcoin: ["bitcoin", "btc"],
-  ethereum: ["ethereum", "eth", "ether"],
-  solana: ["solana", "sol"],
-  xrp: ["xrp", "ripple"],
-  dogecoin: ["dogecoin", "doge"],
-  cardano: ["cardano", "ada"],
-  bnb: ["bnb", "binance coin"],
-};
-
 const SOURCE_BADGE: Record<NewsItem["source"], string> = {
   CoinDesk:
     "bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300",
@@ -52,20 +43,6 @@ const SOURCE_BADGE: Record<NewsItem["source"], string> = {
   Decrypt:
     "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300",
 };
-
-function matchesCoinFilter(title: string, coinFilter: string): boolean {
-  const q = coinFilter.trim().toLowerCase();
-  if (!q) return true;
-  const terms = CLIENT_COIN_ALIASES[q] ?? [q];
-  return terms.some((term) => {
-    const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const rx =
-      term.length <= 4
-        ? new RegExp(`\\b${escaped}\\b`, "i")
-        : new RegExp(escaped, "i");
-    return rx.test(title);
-  });
-}
 
 export default function NewsPage() {
   const { authFetch } = useAuth();
@@ -150,7 +127,7 @@ export default function NewsPage() {
   const filteredItems = useMemo(() => {
     return items.filter((item) => {
       if (sourceFilter !== "All" && item.source !== sourceFilter) return false;
-      if (!matchesCoinFilter(item.title, coinFilter)) return false;
+      if (!matchesCoinHeadline(item.title, coinFilter)) return false;
       return true;
     });
   }, [items, sourceFilter, coinFilter]);
